@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack app zip
+        run: |
+          mkdir -p app _tmp
+          for z in *.zip; do
+            [ -e "$z" ] || continue
+            unzip -oq "$z" -d _tmp
+          done
+          if [ -d _tmp/app ]; then cp -r _tmp/app/. app/; else cp -r _tmp/. app/; fi
+          find app | head -30
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnippetPages-apk
+          path: app/build/outputs/apk/debug/app-debug.apk2
